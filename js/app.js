@@ -225,3 +225,32 @@ document.addEventListener('DOMContentLoaded', function () {
     initApp();
   }
 });
+
+/* ============================================================
+ * TEMA TERANG / GELAP
+ * Pilihan disimpan di browser; atribut awal dipasang dari <head> agar tidak berkedip.
+ * ============================================================ */
+const THEME_KEY = 'samiagung_theme';
+
+function currentTheme() {
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+}
+
+function applyTheme(theme, save) {
+  if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.setAttribute('aria-checked', theme === 'dark' ? 'true' : 'false');
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0F1613' : '#F3F6F4');
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* abaikan */ }
+  }
+  document.dispatchEvent(new CustomEvent('themechange', { detail: { theme: theme } }));
+}
+
+function toggleTheme() {
+  applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+}
+
+applyTheme(currentTheme(), false); // sinkronkan posisi toggle dengan tema awal

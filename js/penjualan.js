@@ -364,33 +364,80 @@ function removeCartItem(idx) {
 /* ============================================================
  * SUBMIT SURAT JALAN
  * ============================================================ */
-function submitSuratJalan() {
-  if (CART.length === 0) { showToast('Daftar kirim masih kosong.', true); return; }
+function validasiFormSuratJalan() {
+  if (CART.length === 0) { showToast('Daftar kirim masih kosong.', true); return null; }
 
   const pelangganId = document.getElementById('sj-pelanggan').value;
   const kendaraanText = getKendaraanTextValue();
   const sopirText = getSopirTextValue();
 
-  if (!pelangganId) { showToast('Pilih pelanggan terlebih dahulu.', true); return; }
-  if (!kendaraanText) { showToast('Nomor kendaraan wajib diisi.', true); return; }
-  if (!sopirText) { showToast('Nama sopir wajib diisi.', true); return; }
+  if (!pelangganId) { showToast('Pilih pelanggan terlebih dahulu.', true); return null; }
+  if (!kendaraanText) { showToast('Nomor kendaraan wajib diisi.', true); return null; }
+  if (!sopirText) { showToast('Nama sopir wajib diisi.', true); return null; }
 
   const items = CART.map(item => ({
     subProdukId: item.subProdukId,
     qty: item.qty,
     hargaOverride: item.isCustomHarga ? item.harga : null
   }));
+  return { pelangganId, kendaraanText, sopirText, items };
+}
 
-  const btn = document.getElementById('btn-submit-sj');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="spinner"></span> Menyimpan...';
+/* Tombol "Simpan & Cetak Surat Jalan": validasi dulu, lalu tampilkan dialog pilihan */
+function konfirmasiSuratJalan() {
+  if (!validasiFormSuratJalan()) return;
+  const total = CART.reduce((s, i) => s + i.total, 0);
+  document.getElementById('konfirmasi-sj-ringkasan').textContent =
+    CART.length + ' item, total ' + formatRupiah(total) + '.';
+  openModal('modal-konfirmasi-sj');
+}
 
-  serverCall('submitSuratJalan', [{ pelangganId, kendaraanText, sopirText, items }], function (res) {
-    btn.disabled = false;
-    btn.innerHTML = '🖨️ Simpan &amp; Cetak Surat Jalan';
+/* Cetak lewat dialog print browser (PDF dimuat ke iframe tersembunyi) */
+function printBase64PDF(base64) {
+  const byteChars = atob(base64);
+  const bytes = new Uint8Array(byteChars.length);
+  for (let i = 0; i < byteChars.length; i++) bytes[i] = byteChars.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+  frame.src = url;
+  frame.onload = function () {
+    try {
+      frame.contentWindow.focus();
+      frame.contentWindow.print();
+    } catch (e) {
+      // browser tidak mengizinkan cetak dari iframe: buka PDF di tab baru
+      window.open(url, '_blank');
+    }
+  };
+  document.body.appendChild(frame);
+  setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120000);
+}
+
+/* mode: 'cetak' = simpan lalu buka dialog print, 'pdf' = simpan lalu unduh PDF */
+function submitSuratJalan(mode) {
+  const payload = validasiFormSuratJalan();
+  if (!payload) { closeModal('modal-konfirmasi-sj'); return; }
+
+  const btnCetak = document.getElementById('btn-sj-cetak');
+  const btnPdf = document.getElementById('btn-sj-pdf');
+  const labelCetak = '🖨️ Simpan &amp; Cetak';
+  const labelPdf = '📄 Simpan &amp; PDF';
+  const aktif = mode === 'pdf' ? btnPdf : btnCetak;
+  function reset() {
+    btnCetak.disabled = false; btnPdf.disabled = false;
+    btnCetak.innerHTML = labelCetak; btnPdf.innerHTML = labelPdf;
+  }
+  btnCetak.disabled = true; btnPdf.disabled = true;
+  aktif.innerHTML = '<span class="spinner"></span> Menyimpan...';
+
+  serverCall('submitSuratJalan', [payload], function (res) {
+    reset();
+    closeModal('modal-konfirmasi-sj');
     if (res.success) {
       showToast('Surat jalan ' + res.noSuratJalan + ' berhasil disimpan.');
-      downloadBase64PDF(res.pdfBase64, res.pdfFilename);
+      if (mode === 'pdf') downloadBase64PDF(res.pdfBase64, res.pdfFilename);
+      else printBase64PDF(res.pdfBase64);
       CART = [];
       renderCart();
       document.getElementById('sj-pelanggan').value = '';
@@ -405,7 +452,7 @@ function submitSuratJalan() {
     } else {
       showToast(res.message || 'Gagal menyimpan surat jalan.', true);
     }
-  }, function () { btn.disabled = false; btn.innerHTML = '🖨️ Simpan &amp; Cetak Surat Jalan'; });
+  }, function () { reset(); });
 }
 
 /* ============================================================

@@ -1,29 +1,43 @@
 let chartBulanan = null;
 let chartProduk = null;
 
-/* Tampilan grafik (warna & gaya saja) */
-const CHART_LINE = '#3F7D68';
-const CHART_BAR = '#5E9C86';
-const CHART_BAR_HOVER = '#3F7D68';
-const CHART_GRID = '#EDF2EF';
-const CHART_TEXT = '#6B7A73';
+/* Tampilan grafik (warna & gaya saja), mengikuti tema terang/gelap */
+const CHART_THEMES = {
+  light: {
+    line: '#3F7D68', fill: 'rgba(63,125,104,0.10)', point: '#FFFFFF',
+    bar: '#5E9C86', barHover: '#3F7D68', grid: '#EDF2EF', text: '#6B7A73',
+    tipBg: '#1F2D27', tipTitle: '#FFFFFF', tipBody: '#E5F0EA'
+  },
+  dark: {
+    line: '#6DBFA2', fill: 'rgba(109,191,162,0.14)', point: '#16201B',
+    bar: '#5FA88F', barHover: '#8CCBB2', grid: '#25342D', text: '#9DAEA6',
+    tipBg: '#EAF2EE', tipTitle: '#14201A', tipBody: '#2B3B34'
+  }
+};
+
+function chartTheme() {
+  return CHART_THEMES[document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'];
+}
 
 function applyChartDefaults() {
   if (!window.Chart) return;
   Chart.defaults.font.family = "'DM Sans', 'Inter', 'Segoe UI', sans-serif";
   Chart.defaults.font.size = 12;
-  Chart.defaults.color = CHART_TEXT;
+  Chart.defaults.color = chartTheme().text;
 }
 
-const CHART_TOOLTIP = {
-  backgroundColor: '#1F2D27',
-  titleColor: '#FFFFFF',
-  bodyColor: '#E5F0EA',
-  padding: 10,
-  cornerRadius: 10,
-  displayColors: false,
-  boxPadding: 4
-};
+function chartTooltip() {
+  const T = chartTheme();
+  return {
+    backgroundColor: T.tipBg,
+    titleColor: T.tipTitle,
+    bodyColor: T.tipBody,
+    padding: 10,
+    cornerRadius: 10,
+    displayColors: false,
+    boxPadding: 4
+  };
+}
 
 function formatTickRupiah(v) {
   if (v >= 1000000) return 'Rp ' + (v / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt';
@@ -35,7 +49,10 @@ function loadDashboardPage() {
   serverCall('getDashboardStats', [], renderDashboard);
 }
 
+let LAST_DASHBOARD_STATS = null;
+
 function renderDashboard(stats) {
+  LAST_DASHBOARD_STATS = stats;
   document.getElementById('stat-omzet').textContent = formatRupiah(stats.totalOmzetBulanIni);
   document.getElementById('stat-transaksi').textContent = stats.transaksiBulanIni;
   document.getElementById('stat-produk').textContent = stats.totalProduk;
@@ -76,6 +93,7 @@ function renderTopProduk(list) {
 }
 
 function renderChartBulanan(data) {
+  const T = chartTheme();
   const ctx = document.getElementById('chart-bulanan');
   const labels = data.map(d => {
     const parts = d.bulan.split('-');
@@ -93,13 +111,13 @@ function renderChartBulanan(data) {
       datasets: [{
         label: 'Omzet',
         data: values,
-        borderColor: CHART_LINE,
-        backgroundColor: 'rgba(63,125,104,0.10)',
+        borderColor: T.line,
+        backgroundColor: T.fill,
         borderWidth: 2.5,
         fill: true,
         tension: 0.35,
-        pointBackgroundColor: '#FFFFFF',
-        pointBorderColor: CHART_LINE,
+        pointBackgroundColor: T.point,
+        pointBorderColor: T.line,
         pointBorderWidth: 2,
         pointRadius: 4,
         pointHoverRadius: 6
@@ -108,19 +126,20 @@ function renderChartBulanan(data) {
     options: {
       plugins: {
         legend: { display: false },
-        tooltip: Object.assign({}, CHART_TOOLTIP, {
+        tooltip: Object.assign({}, chartTooltip(), {
           callbacks: { label: c => ' ' + formatRupiah(c.parsed.y) }
         })
       },
       scales: {
-        y: { ticks: { callback: formatTickRupiah, color: CHART_TEXT }, grid: { color: CHART_GRID }, border: { display: false } },
-        x: { ticks: { color: CHART_TEXT }, grid: { display: false }, border: { display: false } }
+        y: { ticks: { callback: formatTickRupiah, color: T.text }, grid: { color: T.grid }, border: { display: false } },
+        x: { ticks: { color: T.text }, grid: { display: false }, border: { display: false } }
       }
     }
   });
 }
 
 function renderChartProduk(list) {
+  const T = chartTheme();
   const ctx = document.getElementById('chart-produk');
   const top = list.slice(0, 6);
   applyChartDefaults();
@@ -132,18 +151,25 @@ function renderChartProduk(list) {
       datasets: [{
         label: 'Qty Terjual',
         data: top.map(p => p.qty),
-        backgroundColor: CHART_BAR,
-        hoverBackgroundColor: CHART_BAR_HOVER,
+        backgroundColor: T.bar,
+        hoverBackgroundColor: T.barHover,
         borderRadius: 8,
         maxBarThickness: 44
       }]
     },
     options: {
-      plugins: { legend: { display: false }, tooltip: CHART_TOOLTIP },
+      plugins: { legend: { display: false }, tooltip: chartTooltip() },
       scales: {
-        y: { beginAtZero: true, ticks: { color: CHART_TEXT }, grid: { color: CHART_GRID }, border: { display: false } },
-        x: { ticks: { color: CHART_TEXT }, grid: { display: false }, border: { display: false } }
+        y: { beginAtZero: true, ticks: { color: T.text }, grid: { color: T.grid }, border: { display: false } },
+        x: { ticks: { color: T.text }, grid: { display: false }, border: { display: false } }
       }
     }
   });
 }
+
+/* Gambar ulang grafik saat tema berganti (tanpa memuat ulang data) */
+document.addEventListener('themechange', function () {
+  if (!LAST_DASHBOARD_STATS) return;
+  renderChartBulanan(LAST_DASHBOARD_STATS.per6Bulan);
+  renderChartProduk(LAST_DASHBOARD_STATS.perProduk);
+});

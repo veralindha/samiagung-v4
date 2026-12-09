@@ -414,6 +414,22 @@ function printBase64PDF(base64) {
   setTimeout(() => { frame.remove(); URL.revokeObjectURL(url); }, 120000);
 }
 
+/* Buat PDF format nota di browser, lalu unduh ('pdf') atau cetak ('cetak').
+ * Jika gagal, pakai PDF dari server (fallbackB64) bila ada. */
+function keluarkanPdfSuratJalan(data, mode, fallbackB64, filename) {
+  const nama = filename || ('SuratJalan-' + data.noSuratJalan + '.pdf');
+  return buatPdfSuratJalan(data).then(function (b64) {
+    return b64;
+  }).catch(function (err) {
+    console.warn('PDF di browser gagal, memakai PDF server:', err);
+    return fallbackB64 || null;
+  }).then(function (b64) {
+    if (!b64) { showToast('Gagal membuat PDF surat jalan.', true); return; }
+    if (mode === 'pdf') downloadBase64PDF(b64, nama);
+    else printBase64PDF(b64);
+  });
+}
+
 /* mode: 'cetak' = simpan lalu buka dialog print, 'pdf' = simpan lalu unduh PDF */
 function submitSuratJalan(mode) {
   const payload = validasiFormSuratJalan();
@@ -436,8 +452,18 @@ function submitSuratJalan(mode) {
     closeModal('modal-konfirmasi-sj');
     if (res.success) {
       showToast('Surat jalan ' + res.noSuratJalan + ' berhasil disimpan.');
-      if (mode === 'pdf') downloadBase64PDF(res.pdfBase64, res.pdfFilename);
-      else printBase64PDF(res.pdfBase64);
+      const pel = PJ_PELANGGAN_CACHE.find(p => p.ID === payload.pelangganId) || {};
+      keluarkanPdfSuratJalan({
+        noSuratJalan: res.noSuratJalan,
+        tanggal: new Date(),
+        pelanggan: pel,
+        kendaraan: payload.kendaraanText,
+        sopir: payload.sopirText,
+        items: CART.map(i => ({
+          produkId: i.produkId, namaProduk: i.namaProduk, namaSubProduk: i.namaSubProduk,
+          qty: i.qty, satuan: i.satuan, harga: i.harga, total: i.total
+        }))
+      }, mode, res.pdfBase64, res.pdfFilename);
       CART = [];
       renderCart();
       document.getElementById('sj-pelanggan').value = '';
@@ -577,20 +603,44 @@ function viewDetailSuratJalan(noSuratJalan) {
 
 function handleReprintSuratJalan() {
   if (!CURRENT_DETAIL_SJ) return;
+  const g = PENJUALAN_GROUPED_CACHE.find(x => x.noSuratJalan === CURRENT_DETAIL_SJ);
+  if (!g) return;
   const btn = document.getElementById('btn-reprint-sj');
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> Membuat PDF...';
+  function selesai() { btn.disabled = false; btn.innerHTML = '🖨️ Cetak Ulang'; }
 
-  serverCall('reprintSuratJalan', [CURRENT_DETAIL_SJ], function (res) {
-    btn.disabled = false;
-    btn.innerHTML = '🖨️ Cetak Ulang';
-    if (res.success) {
-      downloadBase64PDF(res.pdfBase64, res.pdfFilename);
-      showToast('Surat jalan berhasil dicetak ulang.');
-    } else {
-      showToast(res.message || 'Gagal mencetak ulang.', true);
-    }
-  }, function () { btn.disabled = false; btn.innerHTML = '🖨️ Cetak Ulang'; });
+  const first = g.items[0] || {};
+  const pelFull = PJ_PELANGGAN_CACHE.find(p => p.ID === first.PelangganID);
+  const pelanggan = pelFull || { Nama: g.namaPelanggan, Alamat: first.AlamatPelanggan, Kontak: '' };
+  const data = {
+    noSuratJalan: g.noSuratJalan,
+    tanggal: g.tanggal,
+    pelanggan: pelanggan,
+    kendaraan: g.nomorKendaraan,
+    sopir: g.namaSopir,
+    items: g.items.map(r => ({
+      produkId: r.ProdukID, namaProduk: r.NamaProduk, namaSubProduk: r.NamaSubProduk,
+      qty: r.Qty, satuan: r.Satuan, harga: r.Harga, total: r.Total
+    }))
+  };
+
+  buatPdfSuratJalan(data).then(function (b64) {
+    selesai();
+    downloadBase64PDF(b64, 'SuratJalan-' + g.noSuratJalan + '.pdf');
+    showToast('Surat jalan berhasil dicetak ulang.');
+  }, function () {
+    // cadangan: minta PDF dari server
+    serverCall('reprintSuratJalan', [CURRENT_DETAIL_SJ], function (res) {
+      selesai();
+      if (res.success) {
+        downloadBase64PDF(res.pdfBase64, res.pdfFilename);
+        showToast('Surat jalan berhasil dicetak ulang.');
+      } else {
+        showToast(res.message || 'Gagal mencetak ulang.', true);
+      }
+    }, selesai);
+  });
 }
 
 function handleDeleteSuratJalan(noSuratJalan) {

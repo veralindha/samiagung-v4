@@ -536,3 +536,24 @@ table.data-table tbody tr:hover { background: var(--row-hover); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ===== ARUS STOK ===== */
+.summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.badge-blue { background: var(--blue-50); color: var(--blue-600); }
+.badge-gray { background: var(--canvas); color: var(--ink-600); border: 1px solid var(--line); }
+.data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-table td.nowrap { white-space: nowrap; }
+.arus-in { color: var(--ok-600); font-weight: 600; }
+.arus-out { color: var(--rose-600); font-weight: 600; }
+.arus-muted { color: var(--ink-400, var(--ink-500)); font-weight: 400; }
+.arus-table { min-width: 900px; }
+.filter-date { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-600); margin: 0; font-weight: 500; }
+.arus-ref { min-width: 120px; max-width: 170px; word-break: break-word; }
+.arus-catatan { min-width: 170px; max-width: 280px; }
+.arus-sub { font-size: 12px; color: var(--ink-500); }
+.arus-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.arus-count { font-size: 13px; color: var(--ink-600); }
+@media (max-width: 640px) {
+  .summary-grid { grid-template-columns: 1fr; gap: 10px; }
+  .summary-grid .stat-card { flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; }
+}

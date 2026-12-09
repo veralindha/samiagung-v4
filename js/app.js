@@ -10,9 +10,10 @@ const PAGE_TITLES = {
   sopir: 'Sopir',
   pelanggan: 'Pelanggan',
   penjualan: 'Penjualan',
+  arusstok: 'Arus Stok',
   password: 'Pengaturan Password'
 };
-const pagesLoaded = { dashboard: false, produk: false, supplier: false, kendaraan: false, sopir: false, pelanggan: false, penjualan: false, password: false };
+const pagesLoaded = { dashboard: false, produk: false, supplier: false, kendaraan: false, sopir: false, pelanggan: false, penjualan: false, arusstok: false, password: false };
 
 document.getElementById('footer-year').textContent = new Date().getFullYear();
 document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
@@ -183,8 +184,10 @@ function navigateTo(page) {
     if (page === 'sopir') loadSopirPage();
     if (page === 'pelanggan') loadPelangganPage();
     if (page === 'penjualan') loadPenjualanPage();
+    if (page === 'arusstok') loadArusStokPage();
   } else {
     if (page === 'dashboard') loadDashboardPage();
+    if (page === 'arusstok') loadArusStokPage(); // stok bisa berubah dari menu lain
   }
 }
 

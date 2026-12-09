@@ -107,6 +107,9 @@
         <li class="nav-item" data-page="penjualan" onclick="navigateTo('penjualan')">
           <span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></span><span>Penjualan</span>
         </li>
+        <li class="nav-item" data-page="arusstok" onclick="navigateTo('arusstok')">
+          <span class="nav-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg></span><span>Arus Stok</span>
+        </li>
 
         <div class="nav-group-label">Pengaturan</div>
         <li class="nav-item" data-page="password" onclick="navigateTo('password')">
@@ -331,6 +334,10 @@
                 <label>Jumlah</label>
                 <input type="number" id="koreksi-jumlah" class="form-control" placeholder="0" min="0">
               </div>
+              <div class="form-group">
+                <label>Catatan / Alasan</label>
+                <input type="text" id="koreksi-catatan" class="form-control" placeholder="Contoh: susut, rusak, hasil stok opname">
+              </div>
             </div>
             <div class="modal-footer">
               <button class="btn btn-outline" onclick="closeModal('modal-koreksi')">Batal</button>
@@ -338,6 +345,78 @@
             </div>
           </div>
         </div>
+        <div class="page" id="page-arusstok">
+          <div class="page-header">
+            <div>
+              <h2>Arus Stok</h2>
+              <p>Riwayat stok masuk dan keluar setiap produk: restok, penjualan, dan koreksi</p>
+            </div>
+            <button class="btn btn-outline" onclick="loadArusStokPage()"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> Refresh</button>
+          </div>
+
+          <div class="summary-grid">
+            <div class="stat-card">
+              <div class="stat-icon green"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></div>
+              <div>
+                <div class="stat-value" id="arus-total-masuk">0</div>
+                <div class="stat-label">Total Stok Masuk</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon red"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></div>
+              <div>
+                <div class="stat-value" id="arus-total-keluar">0</div>
+                <div class="stat-label">Total Stok Keluar</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon blue"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg></div>
+              <div>
+                <div class="stat-value" id="arus-total-catatan">0</div>
+                <div class="stat-label">Jumlah Catatan</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="filter-bar">
+              <input type="text" id="arus-search" class="form-control" placeholder="🔍 Cari produk, no. surat jalan, supplier, catatan..." oninput="filterArusStok()" style="min-width:260px; flex:1 1 260px;">
+              <select id="arus-filter-produk" class="form-control" onchange="filterArusStok()">
+                <option value="">Semua Produk</option>
+              </select>
+              <select id="arus-filter-jenis" class="form-control" onchange="filterArusStok()">
+                <option value="">Semua Jenis</option>
+              </select>
+              <label class="filter-date">Dari <input type="date" id="arus-filter-dari" class="form-control" onchange="filterArusStok()"></label>
+              <label class="filter-date">Sampai <input type="date" id="arus-filter-sampai" class="form-control" onchange="filterArusStok()"></label>
+              <button class="btn btn-outline btn-sm" onclick="resetFilterArusStok()">✖️ Reset Filter</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table arus-table">
+                <thead>
+                  <tr>
+                    <th>Waktu</th>
+                    <th>Produk</th>
+                    <th>Jenis</th>
+                    <th style="text-align:right;">Masuk</th>
+                    <th style="text-align:right;">Keluar</th>
+                    <th style="text-align:right;" title="Stok sebelum → sesudah transaksi">Stok</th>
+                    <th>Referensi</th>
+                    <th>Catatan</th>
+                  </tr>
+                </thead>
+                <tbody id="arus-table-body">
+                  <tr class="empty-row"><td colspan="8"><span class="spinner dark"></span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="arus-footer">
+              <span id="arus-count" class="arus-count"></span>
+              <button class="btn btn-outline btn-sm" id="arus-more" style="display:none;" onclick="tampilkanLebihBanyakArus()">Tampilkan lebih banyak</button>
+            </div>
+          </div>
+        </div>
+
         <div class="page" id="page-supplier">
           <div class="page-header">
             <div>
@@ -772,6 +851,7 @@
   <script src="js/vendor/pdf-lib.min.js"></script>
   <script src="js/suratjalan.js"></script>
   <script src="js/penjualan.js"></script>
+  <script src="js/arusstok.js"></script>
   <script src="js/password.js"></script>
 
 </body>

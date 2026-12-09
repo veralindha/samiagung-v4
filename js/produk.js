@@ -261,6 +261,7 @@ function openKoreksiModal(produkId) {
   document.getElementById('koreksi-produk-current').textContent = p.Stok + ' ' + p.Satuan;
   document.getElementById('koreksi-jenis').value = 'tambah';
   document.getElementById('koreksi-jumlah').value = '';
+  document.getElementById('koreksi-catatan').value = '';
   openModal('modal-koreksi');
 }
 
@@ -271,7 +272,9 @@ function submitKoreksiStok() {
   if (!jumlah || jumlah <= 0) { showToast('Jumlah harus lebih dari 0.', true); return; }
   if (jenis === 'kurang') jumlah = -jumlah;
 
-  serverCall('koreksiStok', [produkId, jumlah], function (res) {
+  const catatan = document.getElementById('koreksi-catatan').value.trim();
+
+  serverCall('koreksiStok', [produkId, jumlah, catatan], function (res) {
     if (res.success) {
       showToast('Stok berhasil disesuaikan.');
       closeModal('modal-koreksi');

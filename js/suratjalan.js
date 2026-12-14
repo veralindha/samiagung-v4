@@ -133,7 +133,7 @@ async function buatPdfSuratJalan(data) {
     };
 
     /* ---- bingkai halaman ---- */
-    box(8, 8, W - 16, H - 16, 0.8);
+    // box(8, 8, W - 16, H - 16, 0.8);
 
     /* ---- kop: logo + identitas perusahaan ---- */
     if (logo) page.drawImage(logo, { x: L, y: Y(14 + 45), width: 62, height: 45 });

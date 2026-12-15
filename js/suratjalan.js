@@ -26,7 +26,7 @@ function sjFormatAngka(n) {
 
 function sjTerbilang(n) {
   n = Math.floor(Math.abs(Number(n) || 0));
-  const sat = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan'];
+  const sat = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
   function c(x) {
     x = Math.floor(x);
     if (x < 12) return sat[x];

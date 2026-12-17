@@ -6,7 +6,7 @@
 const SJ_PAGE_W = 21 / 2.54 * 72;    // 21 cm = 595,28 pt
 const SJ_PAGE_H = 14 / 2.54 * 72;    // 14 cm = 396,85 pt
 const SJ_TOP_EXTRA = 1 / 2.54 * 72;  // tambahan margin atas 1 cm = 28,35 pt
-const SJ_MAX_ROWS = 9;               // jumlah baris barang per halaman
+const SJ_MAX_ROWS = 7;               // jumlah baris barang per halaman
 
 const SJ_COMPANY = {
   nama: 'CV SAMI AGUNG JATIREJO',
@@ -94,9 +94,9 @@ async function buatPdfSuratJalan(data) {
   const pages = Math.max(1, Math.ceil(items.length / SJ_MAX_ROWS));
 
   const L = 24, R = W - 24;           // batas kiri/kanan isi
-  const COL = [24, 48, 100, 300, 350, 388, 464, 571]; // batas kolom tabel
-  const ROW_H = 13, HEAD_H = 16;
-  const FS = 9.5;                     // ukuran huruf isi
+  const COL = [24, 46, 104, 300, 350, 388, 466, 571]; // batas kolom tabel
+  const ROW_H = 14.5, HEAD_H = 19;
+  const FS = 11.5;                    // ukuran huruf isi
 
   for (let pi = 0; pi < pages; pi++) {
     const page = pdf.addPage([W, H]);
@@ -138,14 +138,14 @@ async function buatPdfSuratJalan(data) {
 
     /* ---- kop: logo + identitas perusahaan ---- */
     if (logo) page.drawImage(logo, { x: L, y: Y(14 + 47), width: 65, height: 47 });
-    text(SJ_COMPANY.nama, 98, 26, { font: fBold, size: 11 });
-    wrap(SJ_COMPANY.alamat, fIt, 9, 170, 2).forEach((ln, i) => text(ln, 98, 38 + i * 11, { font: fIt, size: 9 }));
-    text('Telp. ' + SJ_COMPANY.telp, 98, 38 + 2 * 11, { font: fIt, size: 9 });
+    text(SJ_COMPANY.nama, 98, 27, { font: fBold, size: 13 });
+    wrap(SJ_COMPANY.alamat, fIt, 11, 205, 2).forEach((ln, i) => text(ln, 98, 41 + i * 12.5, { font: fIt, size: 11 }));
+    text('Telp. ' + SJ_COMPANY.telp, 98, 41 + 2 * 12.5, { font: fIt, size: 11 });
 
     /* ---- judul + info ---- */
-    const rx = 380;
-    box(rx, 14, R - rx, 24, 0.8);
-    text('SURAT JALAN & NOTA', (rx + R) / 2, 31, { font: fBold, size: 12.5, align: 'center' });
+    const rx = 360;
+    box(rx, 14, R - rx, 26, 0.8);
+    text('SURAT JALAN & NOTA', (rx + R) / 2, 32.5, { font: fBold, size: 14.5, align: 'center' });
     const info = [
       ['Tgl Invoice', sjFormatTanggal(data.tanggal)],
       ['No. Invoice', data.noSuratJalan || ''],
@@ -154,90 +154,90 @@ async function buatPdfSuratJalan(data) {
       ['No. PO', data.noPO || '']
     ];
     info.forEach((r, i) => {
-      const y = 52 + i * 11;
+      const y = 57 + i * 13;
       text(r[0], rx, y);
-      text(':', rx + 58, y);
-      text(fit(r[1], fReg, FS, R - rx - 68), rx + 66, y);
+      text(':', rx + 67, y);
+      text(fit(r[1], fReg, FS, R - rx - 76), rx + 75, y);
     });
 
     /* ---- kepada yth ---- */
     const p = data.pelanggan || {};
     text('KEPADA YTH:', L, 78, { font: fBold });
-    text(fit(p.Nama || '-', fReg, FS, 330), L, 89);
-    const alm = wrap(p.Alamat || '', fReg, FS, 330, 2);
-    alm.forEach((ln, i) => text(ln, L, 100 + i * 11));
-    const yTelp = 100 + Math.max(alm.length, 1) * 11;
+    text(fit(p.Nama || '-', fReg, FS, 325), L, 91);
+    const alm = wrap(p.Alamat || '', fReg, FS, 325, 2);
+    alm.forEach((ln, i) => text(ln, L, 104 + i * 13));
+    const yTelp = 104 + Math.max(alm.length, 1) * 13;
     text('Telp.   ' + (p.Kontak || '-'), L, yTelp);
 
     /* ---- tabel barang ---- */
-    const tTop = 128;
+    const tTop = 136;
     const tBody = SJ_MAX_ROWS * ROW_H;
     const tBottom = tTop + HEAD_H + tBody;
     box(L, tTop, R - L, tBottom - tTop, 0.8);
     line(L, tTop + HEAD_H, R, tTop + HEAD_H, 0.8);
     for (let c = 1; c < COL.length - 1; c++) line(COL[c], tTop, COL[c], tBottom, 0.6);
     const heads = ['No', 'KODE', 'NAMA BARANG', 'QTY', 'UNIT', 'UNIT PRICE', 'SUB TOTAL'];
-    heads.forEach((h, c) => text(h, (COL[c] + COL[c + 1]) / 2, tTop + 11.5, { font: fBold, align: 'center' }));
+    heads.forEach((h, c) => text(fit(h, fBold, FS, COL[c + 1] - COL[c] - 2), (COL[c] + COL[c + 1]) / 2, tTop + 13.5, { font: fBold, align: 'center' }));
 
     const chunk = items.slice(pi * SJ_MAX_ROWS, (pi + 1) * SJ_MAX_ROWS);
     chunk.forEach((it, i) => {
-      const y = tTop + HEAD_H + i * ROW_H + 10;
+      const y = tTop + HEAD_H + i * ROW_H + 11.5;
       const nama = String(it.namaProduk || '') + (it.namaSubProduk ? ' - ' + it.namaSubProduk : '');
       text(String(pi * SJ_MAX_ROWS + i + 1), (COL[0] + COL[1]) / 2, y, { align: 'center' });
       text(fit(String(it.produkId || '-').replace(/-/g, ''), fReg, FS, COL[2] - COL[1] - 6), COL[1] + 3, y);
       text(fit(nama.toUpperCase(), fReg, FS, COL[3] - COL[2] - 8), COL[2] + 4, y);
-      text(String(it.qty), (COL[3] + COL[4]) / 2, y, { align: 'center' });
-      text(String(it.satuan || ''), (COL[4] + COL[5]) / 2, y, { align: 'center' });
+      text(fit(String(it.qty), fReg, FS, COL[4] - COL[3] - 4), (COL[3] + COL[4]) / 2, y, { align: 'center' });
+      text(fit(String(it.satuan || ''), fReg, FS, COL[5] - COL[4] - 4), (COL[4] + COL[5]) / 2, y, { align: 'center' });
       text(sjFormatAngka(it.harga), COL[6] - 5, y, { align: 'right' });
       text(sjFormatAngka(it.total), COL[7] - 5, y, { align: 'right' });
     });
 
     const last = pi === pages - 1;
     if (!last) {
-      text('Bersambung ke halaman berikutnya...', R, tBottom + 12, { font: fIt, align: 'right' });
+      text('Bersambung ke halaman berikutnya...', R, tBottom + 14, { font: fIt, align: 'right' });
     } else {
       /* ---- sub total / ppn / total ---- */
-      const bx = 400, bw = R - bx, rh = 14, divX = 486;
+      const bx = 380, bw = R - bx, rh = 16, divX = 468;
       box(bx, tBottom, bw, rh * 3, 0.8);
       line(divX, tBottom, divX, tBottom + rh * 3, 0.6);
       [['SUB TOTAL', sjFormatAngka(grandTotal), false], ['PPN', '-', false], ['TOTAL', sjFormatAngka(grandTotal), true]].forEach((r, i) => {
-        const y = tBottom + i * rh + 10.5;
+        const y = tBottom + i * rh + 12;
         const f = r[2] ? fBold : fReg;
         text(r[0], divX - 5, y, { font: f, align: 'right' });
         text(r[1], R - 5, y, { font: f, align: 'right' });
       });
 
       /* ---- terbilang ---- */
-      text('Terbilang:', L, tBottom + 11, { font: fIt });
+      text('Terbilang:', L, tBottom + 12, { font: fIt });
       const tbW = 340;
-      box(L, tBottom + 15, tbW, 28, 0.8);
+      box(L, tBottom + 16, tbW, 30, 0.8);
       const tb = sjTerbilang(grandTotal) + ' Rupiah';
       let size = FS;
-      while (size > 7.5 && fIt.widthOfTextAtSize(sjBersih(tb), size) > tbW - 12) size -= 0.5;
+      while (size > 9.5 && fIt.widthOfTextAtSize(sjBersih(tb), size) > tbW - 12) size -= 0.5;
       const tbLines = wrap(tb, fIt, size, tbW - 12, 2);
-      const startY = tbLines.length === 1 ? tBottom + 33 : tBottom + 27.5;
-      tbLines.forEach((ln, i) => text(ln, L + tbW / 2, startY + i * 10, { font: fIt, size: size, align: 'center' }));
+      const startY = tbLines.length === 1 ? tBottom + 35 : tBottom + 28;
+      tbLines.forEach((ln, i) => text(ln, L + tbW / 2, startY + i * 11, { font: fIt, size: size, align: 'center' }));
 
       /* ---- rekening + tanda tangan ---- */
-      const yPay = tBottom + 57;
+      const yPay = tBottom + 60;
       const cx = (bx + R) / 2;
-      text('Hormat kami,', cx, tBottom + rh * 3 + 11, { align: 'center' });
+      text('Hormat kami,', cx, tBottom + rh * 3 + 13, { align: 'center' });
       text('Pembayaran ditujukan kepada:', L, yPay);
-      const yb = yPay + 12;
-      [['Bank', L], ['Nama', 84], ['No Rekening', 250]].forEach(h => {
+      const yb = yPay + 13;
+      [['Bank', L], ['Nama', 78], ['No Rekening', 262]].forEach(h => {
         const w = text(h[0], h[1], yb, { font: fIt });
         line(h[1], yb + 1.5, h[1] + w, yb + 1.5, 0.5);
       });
       SJ_COMPANY.bank.forEach((b, i) => {
-        const y = yb + 11 + i * 11;
+        const y = yb + 13 + i * 13;
         text(b.bank, L, y, { font: fIt });
-        text(b.nama, 84, y, { font: fIt });
-        text(b.noRek, 250, y, { font: fIt });
+        text(b.nama, 78, y, { font: fIt });
+        text(b.noRek, 262, y, { font: fIt });
       });
-      text(SJ_COMPANY.ttd, cx, yb + 11 + 11, { align: 'center' });
+      text(SJ_COMPANY.ttd, cx, yb + 13 + 13, { align: 'center' });
     }
 
-    if (pages > 1) text('Hal. ' + (pi + 1) + '/' + pages, R, H - 13 - SJ_TOP_EXTRA, { size: 7, align: 'right' });
+    if (pages > 1) text('Hal. ' + (pi + 1) + '/' + pages, R, H - 13 - SJ_TOP_EXTRA, { size: 9, align: 'right' });
   }
 
   return pdf.saveAsBase64();
